@@ -1,3 +1,4 @@
+
 name: Build Gurukul Auto Bell APK
 
 on:
@@ -25,11 +26,22 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Extract Android Source
+        run: |
+          unzip -q "Gurukul_Auto_Bell_Android_Source.zip" -d source
+          PROJECT_DIR="$(dirname "$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)")"
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Gradle project not found in ZIP"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
       - name: Build APK
-        run: gradle assembleDebug
+        run: gradle -p "$PROJECT_DIR" assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Gurukul-Auto-Bell-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
